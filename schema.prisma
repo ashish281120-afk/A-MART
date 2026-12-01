@@ -1,0 +1,82 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+
+enum Role { CUSTOMER ADMIN }
+enum OrderStatus { PLACED PROCESSING SHIPPED OUT_FOR_DELIVERY DELIVERED CANCELLED RETURN_REQUESTED REFUNDED }
+model User {
+  id String @id @default(cuid())
+  name String
+  email String @unique
+  passwordHash String
+  phone String? @unique
+  role Role @default(CUSTOMER)
+  addresses Address[]
+  orders Order[]
+  createdAt DateTime @default(now())
+}
+model Address {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id])
+  recipient String
+  line1 String
+  city String
+  state String
+  pincode String
+  createdAt DateTime @default(now())
+}
+model Category {
+  id String @id @default(cuid())
+  name String @unique
+  slug String @unique
+  products Product[]
+}
+model Product {
+  id String @id @default(cuid())
+  name String
+  slug String @unique
+  brand String?
+  description String
+  price Decimal @db.Decimal(10,2)
+  compareAtPrice Decimal? @db.Decimal(10,2)
+  stock Int @default(0)
+  images String[]
+  categoryId String
+  category Category @relation(fields:[categoryId],references:[id])
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+}
+model Order {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id])
+  status OrderStatus @default(PLACED)
+  subtotal Decimal @db.Decimal(10,2)
+  shipping Decimal @db.Decimal(10,2)
+  tax Decimal @db.Decimal(10,2)
+  discount Decimal @db.Decimal(10,2)
+  total Decimal @db.Decimal(10,2)
+  paymentMethod String
+  paymentReference String?
+  shippingAddress Json
+  items OrderItem[]
+  createdAt DateTime @default(now())
+}
+model OrderItem {
+  id String @id @default(cuid())
+  orderId String
+  order Order @relation(fields:[orderId],references:[id])
+  productId String
+  productName String
+  unitPrice Decimal @db.Decimal(10,2)
+  quantity Int
+}
+model Coupon {
+  id String @id @default(cuid())
+  code String @unique
+  percentOff Int?
+  amountOff Decimal? @db.Decimal(10,2)
+  minimumOrder Decimal? @db.Decimal(10,2)
+  expiresAt DateTime?
+  active Boolean @default(true)
+}
